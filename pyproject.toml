@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mochitalk"
+version = "1.0.0"
+description = "Anime real-time voice and text translator for the M5Stack Cardputer Zero"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pygame-ce>=2.5.2"]
+
+[project.optional-dependencies]
+free = ["SpeechRecognition>=3.10.0", "deep-translator>=1.11.4", "edge-tts>=6.1.0"]
+offline = ["vosk>=0.3.44", "argostranslate>=1.9.6"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+mochitalk = "mochitalk.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["mochitalk*"]
+
+[tool.setuptools.package-data]
+mochitalk = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
