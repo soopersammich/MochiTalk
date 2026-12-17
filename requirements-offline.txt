@@ -1,0 +1,3 @@
+# Optional. These are heavy on a 512 MB Cardputer. See README before installing.
+vosk>=0.3.44
+argostranslate>=1.9.6
