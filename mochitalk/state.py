@@ -6,7 +6,7 @@ from mochitalk.languages import LANGUAGES, language_index, normalize_code
 from mochitalk.models import Intent, Turn
 from mochitalk.themes import THEMES, normalize_theme, theme_index
 
-_MODES = ("ptt", "live", "type")
+_MODES = ("ptt", "live", "type", "cam")
 _BACKENDS = ("demo", "free", "openai", "groq", "offline")
 
 
@@ -54,6 +54,9 @@ class Session:
         self._ptt_latched = False
         self._snapshot: tuple[str, str, str, str] | None = None
         self._accepted = -1
+        self.flash = 0.0
+        self.thumb = b""
+        self.photo_lang = ""
 
     @property
     def ptt_latched(self) -> bool:
@@ -66,7 +69,11 @@ class Session:
     def on_key_down(self, action: str, now_ms: int, text: str = "") -> Intent:
         if action == "quit":
             return Intent("quit")
+        if action == "camera":
+            return self._enter_camera()
         if action == "ptt":
+            if self.mode == "cam":
+                return self._snap()
             return self._ptt_down(now_ms)
         if action == "back":
             return self._back()
@@ -146,6 +153,8 @@ class Session:
         note: str = "",
         source_lang: str | None = None,
         target_lang: str | None = None,
+        thumb: bytes | None = None,
+        from_camera: bool = False,
     ) -> bool:
         if not self._accept(generation):
             return False
@@ -167,6 +176,12 @@ class Session:
         self.error = ""
         self.note = note
         self.phase = "speaking" if audio else "idle"
+        if from_camera:
+            self.thumb = thumb or b""
+            self.photo_lang = source_lang or self.source_lang
+        else:
+            self.thumb = b""
+            self.photo_lang = ""
         return True
 
     def on_replay_ready(self, audio: bytes | None, generation: int, note: str = "") -> bool:
@@ -220,7 +235,7 @@ class Session:
             self._restore()
             self.overlay = "none"
             return Intent()
-        if self.phase == "listening":
+        if self.phase in ("listening", "capturing"):
             self.phase = "idle"
             self._ptt_latched = False
             self._ptt_down_at = None
@@ -253,6 +268,8 @@ class Session:
             self.overlay = "none"
             self._snapshot = None
             return Intent("changed")
+        if self.mode == "cam":
+            return self._snap()
         if self.mode == "type":
             text = self.draft.strip()
             if not text or self.phase == "translating":
@@ -277,10 +294,31 @@ class Session:
             self.phase = "idle"
         return Intent()
 
+    def _snap(self) -> Intent:
+        if self.overlay != "none" or self.phase in ("translating", "capturing"):
+            return Intent()
+        self.phase = "capturing"
+        self.error = ""
+        self.note = ""
+        self.flash = 1.0
+        self._ptt_latched = False
+        self._ptt_down_at = None
+        gen = self._begin_job()
+        return Intent("capture", generation=gen)
+
+    def _enter_camera(self) -> Intent:
+        if self.mode == "cam":
+            return Intent("changed", text="cam")
+        self.mode = "cam"
+        return self._after_mode_change()
+
     def _cycle_mode(self) -> Intent:
-        index = _MODES.index(self.mode)
+        index = _MODES.index(self.mode) if self.mode in _MODES else 0
         self.mode = _MODES[(index + 1) % len(_MODES)]
-        if self.phase == "listening":
+        return self._after_mode_change()
+
+    def _after_mode_change(self) -> Intent:
+        if self.phase in ("listening", "capturing"):
             self.phase = "idle"
             self._ptt_latched = False
             self._ptt_down_at = None

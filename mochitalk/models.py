@@ -65,3 +65,6 @@ class View:
     font_name: str = ""
     ptt_latched: bool = False
     show_cursor: bool = False
+    flash: float = 0.0
+    thumb: bytes = b""
+    photo_lang: str = ""

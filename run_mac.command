@@ -10,6 +10,11 @@
 #       macOS `say` speaks if those voice packages are missing.
 #       Extra arguments are passed through, for example:
 #       ./run_mac.command --live --source en --target ja
+#       ./run_mac.command --image ~/Desktop/sign.jpg --source ja --target en
+#
+# Camera mode: press K, then Tab, Space, or Enter. With no extra flags the
+# demo cycles four painted signs. --image translates that file (vision if an
+# API key is set, otherwise tesseract). A webcam needs ffmpeg or imagesnap.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -35,6 +40,13 @@ if [[ "${1:-}" == "--live" || "${1:-}" == "--wifi" ]]; then
   shift
 fi
 
+IMAGE=0
+for arg in "$@"; do
+  if [[ "$arg" == "--image" ]]; then
+    IMAGE=1
+  fi
+done
+
 if [[ ! -d .venv ]]; then
   python3 -m venv .venv || fail "Could not create .venv."
 fi
@@ -47,6 +59,9 @@ if [[ "$LIVE" -eq 1 ]]; then
   python -m pip install -r requirements-free.txt || echo "Free extras did not install. Typing still works, and macOS say can speak the result."
   python -m pip install sounddevice || echo "sounddevice did not install. Press M and use TYPE mode, or install it later with: pip install sounddevice"
   ARGS=(--windowed --scale 3 --backend free)
+elif [[ "$IMAGE" -eq 1 ]]; then
+  # A real photo, not the painted demo signs. Vision runs when a key is set.
+  ARGS=(--windowed --scale 3)
 else
   ARGS=(--demo --windowed --scale 3)
 fi
