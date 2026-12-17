@@ -62,6 +62,7 @@ $SUDO apt-get install -y \
   alsa-utils \
   mpg123 \
   espeak-ng \
+  tesseract-ocr \
   fonts-dejavu-core \
   fonts-wqy-microhei \
   fonts-noto-core \
@@ -130,4 +131,8 @@ echo
 echo "Ready."
 echo "  Run:     $PYTHON -m mochitalk"
 echo "  Preview: $PYTHON -m mochitalk --demo --windowed --scale 3"
+echo "  Camera:  press K, or M until the pill says CAM. Tab, Space, or Enter snaps a sign."
+echo "tesseract-ocr is installed (English). For Japanese, Korean, and Chinese signs:"
+echo "  sudo apt-get install tesseract-ocr-jpn tesseract-ocr-kor tesseract-ocr-chi-sim"
+echo "The Pi camera uses rpicam-still from rpicam-apps. Older images call it libcamera-still."
 echo "If the audio or display group was just added, log out and back in."

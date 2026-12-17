@@ -9,6 +9,7 @@ It also runs as a desktop preview on macOS and Linux. Pass `--windowed --scale 3
 - **Push-to-talk.** Hold `Tab` (the Talk key) or `Space`, then release to transcribe, translate, show the line, and speak it.
 - **Live mode.** An energy voice-activity detector starts and ends utterances on its own.
 - **Type mode.** Type on the 46-key keyboard and press `OK` / `Enter` to translate and speak. Useful when the room is noisy.
+- **Camera mode.** Point the lens at a sign or menu. `K` opens CAM. `Tab`, `Space`, or `Enter` snaps a photo, reads it, shows both lines, and speaks the translation.
 - **Swap.** One key flips source and target.
 - **Twenty languages.** English, Japanese, Spanish, French, German, Korean, Chinese, Italian, Portuguese, Russian, Arabic, Hindi, Vietnamese, Thai, Indonesian, Turkish, Polish, Dutch, Ukrainian, and Swedish.
 - **Three themes.** Sakura Night, Cyber Neon, and Shrine Sunset. Petals, stars, or embers drift on the left stage.
@@ -96,7 +97,8 @@ The Cardputer Zero keyboard is a 46-key QWERTY matrix plus two top keys, `Esc/Ho
 | `Tab` / Talk | Push-to-talk | Push-to-talk | Push-to-talk |
 | `Space` | Push-to-talk | Push-to-talk | Insert a space |
 | `S` | Swap languages | Down | Letter, or swap with Ctrl |
-| `M` | Cycle PTT, LIVE, TYPE | | Ctrl+M cycles mode |
+| `M` | Cycle PTT, LIVE, TYPE, CAM | | Ctrl+M cycles mode |
+| `K` | Camera mode | | Ctrl+K opens the camera |
 | `L` `T` `B` `H` | Language, theme, backend, history | | Ctrl+letter does the same |
 | `R` | Replay last line | | Ctrl+R replays |
 | `F` `Z` `X` `C` | Up, left, down, right | Up, left, down, right | Letters |
@@ -114,6 +116,45 @@ A short `Tab` press latches the microphone until the next press. Holding it for 
 - **PTT.** The default. Talk, release, read both lines, hear the translation.
 - **LIVE.** The mic stays open. Speech has to stay above the energy threshold for a few frames. About 700 ms of quiet, or 12 seconds, ends the utterance.
 - **TYPE.** The draft sits in the dialogue card. `Enter` translates it. The draft stops at 96 characters.
+- **CAM.** A viewfinder sits in the dialogue card. `Tab`, `Space`, or `Enter` snaps a photo. The card then shows a thumbnail, the text on the sign, and the translation. Mochi holds the listening pose while the photo is read and the speaking pose while the translation plays.
+
+Set the source language to the language printed on the sign and the target to the language you want to hear. `K` jumps straight to CAM.
+
+## Camera
+
+### Cardputer Zero
+
+The installer adds `tesseract-ocr` (English). The built-in IMX219 is captured with `rpicam-still` at 1280×720 so the 512 MB board never decodes a full 8 megapixel frame. If that binary is missing, MochiTalk tries `libcamera-still`, then `fswebcam`, then `ffmpeg` on `/dev/video0`.
+
+Japanese, Korean, and Chinese signs need a traineddata pack. `rpicam-apps` provides `rpicam-still` on current Raspberry Pi OS:
+
+```bash
+sudo apt-get install tesseract-ocr-jpn tesseract-ocr-kor tesseract-ocr-chi-sim rpicam-apps
+```
+
+With `OPENAI_API_KEY` or `GROQ_API_KEY` set, one vision request does OCR and translation. OpenAI uses `gpt-4o-mini`. Groq uses `meta-llama/llama-4-scout-17b-16e-instruct`. Override those with `MOCHITALK_OPENAI_VISION_MODEL` and `MOCHITALK_GROQ_VISION_MODEL`. The active backend wins when both keys are set and that backend is OpenAI or Groq; otherwise OpenAI is preferred. Without a key, `tesseract` reads the photo and the usual translation and speech path speaks it. A missing language pack falls back to `eng`, and the card says which pack to install.
+
+### Mac
+
+`./run_mac.command` is demo mode. Press `K`, then `Tab`. Each snap advances a painted sign: a Japanese ramen menu, a Tokyo station board, a Spanish café, then a Korean barbecue menu. Nothing opens the webcam or the network.
+
+A real webcam needs `ffmpeg` or `imagesnap`, and Camera permission for the terminal:
+
+```bash
+brew install ffmpeg
+./run_mac.command --live --source ja --target en
+```
+
+Press `K`, then `Tab`. If neither tool is installed, the card says to install ffmpeg or imagesnap and to allow Camera access.
+
+Translate a file you already have. This skips the painted signs. With an API key, vision reads the photo. Without one, install `tesseract` (and a language pack such as `tesseract-ocr-jpn`):
+
+```bash
+./run_mac.command --image ~/Desktop/sign.jpg --source ja --target en
+python -m mochitalk --image sign.jpg --source ja --target en --windowed --scale 3
+```
+
+`--image` opens CAM and snaps that file once. Passing `--demo` as well keeps the run offline, so that file is read with `tesseract` instead of vision.
 
 `S` swaps the pair immediately, including while a menu is choosing the other side: picking the language that is already on the opposite side swaps the two and keeps the cursor on the side you were editing. `Esc` restores the pair, theme, or backend from the moment the menu opened.
 
@@ -128,7 +169,7 @@ Environment variables override the file at runtime and are not copied into it:
 | `MOCHITALK_BACKEND` | `free`, `openai`, `groq`, `offline`, `demo` |
 | `MOCHITALK_SOURCE` `MOCHITALK_TARGET` | Language codes |
 | `MOCHITALK_THEME` | `sakura_night`, `cyber_neon`, `shrine_sunset` |
-| `MOCHITALK_MODE` | `ptt`, `live`, `type` |
+| `MOCHITALK_MODE` | `ptt`, `live`, `type`, `cam` |
 | `OPENAI_API_KEY` | Enables the OpenAI backend |
 | `GROQ_API_KEY` | Enables the Groq backend |
 | `MOCHITALK_VOSK_MODEL` | Path to a Vosk model directory |
@@ -180,6 +221,7 @@ The suite covers the session state machine, the Cardputer key map, config persis
 ## Memory
 
 - One pygame surface at 320 × 170 on the device. A 3× preview is about 960 × 510.
+- One camera still, requested at 1280×720, plus a small thumbnail on the card. The full frame is dropped after OCR.
 - One translation worker. The queue keeps a single pending job.
 - One audio clip is kept for replay. Older history rows drop their bytes and can be spoken again with espeak-ng or the active backend.
 - Cloud clients use `urllib`. Vosk, Argos, SpeechRecognition, and edge-tts are imported only when that backend is used.
@@ -189,6 +231,8 @@ The suite covers the session state machine, the Cardputer key map, config persis
 
 - **Black screen on the Pi.** Try `SDL_VIDEODRIVER=kmsdrm python -m mochitalk --fullscreen` from a console, or `SDL_VIDEODRIVER=x11` under the desktop.
 - **No mic.** The top-right mic icon stays dim. Use TYPE mode, or check `arecord -l` and that your user is in the `audio` group.
+- **Camera tool missing.** On the Pi, install `rpicam-apps` (`rpicam-still` or `libcamera-still`). On a Mac, install `ffmpeg` or `imagesnap` and allow Camera access for the terminal.
+- **Sign comes back blank or Latin-only.** Install the matching tesseract pack (`tesseract-ocr-jpn`, `tesseract-ocr-kor`, `tesseract-ocr-chi-sim`) or set `OPENAI_API_KEY` / `GROQ_API_KEY` for vision OCR. Set the source language to the language on the sign.
 - **Google speech fails.** The free speech path depends on Google's web recognizer and on Wi-Fi. Translation of typed text still uses MyMemory. Switch the backend menu to OpenAI or Groq if you have a key.
 - **Boxes instead of Japanese.** On the Pi, install `fonts-wqy-microhei` or run the installer with `--full-fonts`. On a Mac, Hiragino Sans, PingFang, and Apple SD Gothic Neo are used automatically.
 - **No voice on a Mac.** Install the free extras (`./run_mac.command --live`) or leave speech to the built-in `say` command. espeak-ng is optional there.

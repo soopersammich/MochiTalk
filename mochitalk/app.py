@@ -41,7 +41,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--source", help="Source language code, for example en")
     parser.add_argument("--target", help="Target language code, for example ja")
     parser.add_argument("--theme", choices=list(THEME_IDS))
-    parser.add_argument("--mode", choices=["ptt", "live", "type"])
+    parser.add_argument("--mode", choices=["ptt", "live", "type", "cam"])
+    parser.add_argument("--image", metavar="PATH", help="Translate this photo instead of opening the camera")
     parser.add_argument("--config", help="Config JSON path")
     parser.add_argument("--render-previews", metavar="DIR", help="Write HUD screenshots and exit")
     parser.add_argument("--preview-scale", type=int, default=3)
@@ -77,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         mode=args.mode,
         demo=args.demo,
     )
+    if args.image and not args.mode:
+        config.mode = "cam"
     try:
         return run(config, args, path, backend_before_demo if args.demo else None)
     except KeyboardInterrupt:
@@ -137,6 +140,11 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
     live_mark = time.monotonic()
     net_mark = 0.0
     running = True
+    image_path = str(Path(args.image).expanduser()) if getattr(args, "image", None) else ""
+    sample_index = 0
+    auto_snap = bool(image_path) and session.mode == "cam"
+    snap_at = 0.0
+    held_result = None
 
     def save_settings() -> None:
         # --demo is a one-shot preview. Don't overwrite a saved cloud or free backend.
@@ -154,7 +162,7 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
             log.warning("could not save config: %s", exc)
 
     def apply(intent) -> bool:
-        nonlocal listen_mark, speak_mark, audio
+        nonlocal listen_mark, speak_mark, audio, sample_index, snap_at
         if intent.action in ("", "none", "navigate", "home"):
             return True
         if intent.action == "quit":
@@ -199,12 +207,54 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
                 Job("text", intent.generation, session.source_lang, session.target_lang, text=intent.text)
             )
             return True
+        if intent.action == "capture":
+            speaker.stop()
+            snap_at = time.monotonic()
+            pipeline.submit(
+                Job(
+                    "image",
+                    intent.generation,
+                    session.source_lang,
+                    session.target_lang,
+                    demo=demo,
+                    image_path=image_path,
+                    sample_index=sample_index,
+                )
+            )
+            sample_index += 1
+            return True
         if intent.action in ("replay", "replay_history"):
             _replay(intent)
             return True
         if intent.action == "changed":
             save_settings()
         return True
+
+    def _apply_result(result, now_s: float) -> None:
+        nonlocal speak_mark
+        if result.ok and result.kind == "replay":
+            if session.on_replay_ready(result.audio, result.generation, result.note):
+                if result.audio:
+                    speaker.play(result.audio)
+                    speak_mark = now_s
+            return
+        if result.ok:
+            applied = session.on_translated(
+                result.source_text,
+                result.translated_text,
+                result.audio,
+                result.generation,
+                result.note,
+                result_source(session, result),
+                result_target(session, result),
+                thumb=result.thumb,
+                from_camera=result.kind == "image",
+            )
+            if applied and result.audio:
+                speaker.play(result.audio)
+                speak_mark = now_s
+            return
+        session.on_error(result.error, result.generation)
 
     def _replay(intent) -> None:
         nonlocal speak_mark
@@ -309,28 +359,24 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
                 if not mic.start():
                     session.note = mic.error or "No microphone. Press M for TYPE mode."
 
+            if auto_snap and session.phase == "idle" and session.overlay == "none":
+                auto_snap = False
+                if not apply(session.on_key_down("confirm", now_ms)):
+                    running = False
+                    break
+
             result = pipeline.poll()
+            if result is not None and result.kind == "image" and now - snap_at < 0.32:
+                held_result = result
+                result = None
+            if held_result is not None and result is None and now - snap_at >= 0.32:
+                result = held_result
+                held_result = None
             if result is not None:
-                if result.ok and result.kind == "replay":
-                    if session.on_replay_ready(result.audio, result.generation, result.note):
-                        if result.audio:
-                            speaker.play(result.audio)
-                            speak_mark = now
-                elif result.ok:
-                    applied = session.on_translated(
-                        result.source_text,
-                        result.translated_text,
-                        result.audio,
-                        result.generation,
-                        result.note,
-                        result_source(session, result),
-                        result_target(session, result),
-                    )
-                    if applied and result.audio:
-                        speaker.play(result.audio)
-                        speak_mark = now
-                else:
-                    session.on_error(result.error, result.generation)
+                _apply_result(result, now)
+
+            if session.flash:
+                session.flash = max(0.0, session.flash - dt * 1.35)
 
             if session.phase == "speaking" and speak_mark and not speaker.busy() and now - speak_mark > 0.35:
                 session.on_speak_done()
@@ -401,11 +447,11 @@ def _rows(router: Router) -> list[tuple[str, str, str]]:
 
 
 def result_source(session: Session, result) -> str:
-    return session.source_lang
+    return result.source_lang or session.source_lang
 
 
 def result_target(session: Session, result) -> str:
-    return session.target_lang
+    return result.target_lang or session.target_lang
 
 
 def demo_bars(now: float) -> list[float]:

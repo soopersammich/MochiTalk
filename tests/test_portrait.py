@@ -12,6 +12,7 @@ def test_pose_map() -> None:
     assert pose_for("error") == "idle"
     assert pose_for("listening") == "listening"
     assert pose_for("translating") == "listening"
+    assert pose_for("capturing") == "listening"
     assert pose_for("speaking") == "speaking"
 
 

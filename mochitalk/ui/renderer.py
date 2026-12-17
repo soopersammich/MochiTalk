@@ -6,6 +6,8 @@ import math
 
 import pygame
 
+from mochitalk.camera.imageutil import load_surface
+
 from mochitalk.languages import LANGUAGES, language
 from mochitalk.models import View
 from mochitalk.themes import THEMES, Theme, theme
@@ -21,10 +23,13 @@ from mochitalk.ui.sprite import draw_mochi
 _PHASE = {
     "idle": "IDLE",
     "listening": "LISTEN",
+    "capturing": "SCAN",
     "translating": "THINK",
     "speaking": "SPEAK",
     "error": "ERROR",
 }
+
+_THUMBS: dict[tuple, pygame.Surface] = {}
 
 
 class Renderer:
@@ -39,8 +44,9 @@ class Renderer:
         self.particles.set_kind(palette.particle)
         draw_scene(surf, scale, palette)
         self.particles.draw(surf, scale, palette, front=False)
+        body = "listening" if view.phase == "capturing" else view.phase
         if not draw_portrait(surf, scale, palette, view.phase, view.now):
-            draw_mochi(surf, scale, CHAR[0], CHAR[1], palette, view.phase, view.now, view.blink)
+            draw_mochi(surf, scale, CHAR[0], CHAR[1], palette, body, view.now, view.blink)
         self.particles.draw(surf, scale, palette, front=True)
         _panel(surf, scale, palette, view)
         _dialogue(surf, scale, palette, view, self.fonts)
@@ -56,7 +62,7 @@ _GLASS: dict[tuple, pygame.Surface] = {}
 def _panel(surf: pygame.Surface, scale: int, palette: Theme, view: View) -> None:
     x, y, w, h = PANEL
     edge = palette.panel_edge
-    if view.phase == "listening":
+    if view.phase in ("listening", "capturing"):
         pulse = 0.5 + 0.5 * math.sin(view.now * 5.0)
         edge = mix(palette.panel_edge, (255, 255, 255), 0.18 + 0.4 * pulse)
     elif view.phase == "speaking":
@@ -108,6 +114,9 @@ def _dialogue(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
     left = x + 8
     width = w - 16
     cursor = y + 8
+    if view.mode == "cam":
+        _camera_card(surf, scale, palette, view, fonts)
+        return
     if view.phase == "listening":
         cursor = _label(surf, scale, fonts, "LISTENING", left, cursor, palette.accent)
         _waveform(surf, scale, WAVE, view.waveform or _auto_bars(view.now), palette)
@@ -237,7 +246,7 @@ def _chip(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
     chip_y = py + ph - chip_h - 3
     if view.phase == "error":
         bg, fg, alpha = palette.warn, palette.outline, 235
-    elif view.phase == "listening":
+    elif view.phase in ("listening", "capturing"):
         bg, fg, alpha = palette.accent, palette.outline, 235
     elif view.phase == "speaking":
         bg, fg, alpha = palette.accent_2, palette.outline, 235
@@ -396,29 +405,133 @@ def _history_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> N
 
 def _help_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
     del view
-    draw_lines(surf, fonts, ["MochiTalk keys"], palette.accent, 16, 14, 14, scale, bold=True)
+    draw_lines(surf, fonts, ["MochiTalk keys"], palette.accent, 16, 12, 13, scale, bold=True)
     left = (
-        ("TAB", "Talk"),
-        ("SPC", "Talk / space"),
+        ("TAB", "Talk / snap"),
+        ("SPC", "Talk / snap"),
         ("S", "Swap"),
-        ("M", "PTT live type"),
+        ("M", "Cycle mode"),
+        ("K", "Camera"),
         ("L", "Languages"),
         ("T", "Themes"),
     )
     right = (
         ("B", "Backend"),
-        ("H", "Help"),
+        ("H", "History"),
         ("R", "Replay"),
-        ("OK", "Send / confirm"),
+        ("OK", "Send / snap"),
         ("ESC", "Back"),
         ("FZXC", "Move"),
+        ("?", "Help"),
     )
     for index, (key, desc) in enumerate(left):
-        y = 34 + index * 16
+        y = 30 + index * 14
         draw_lines(surf, fonts, [key], palette.accent_2, 16, y, 11, scale, bold=True)
         draw_lines(surf, fonts, [desc], palette.text, 62, y, 11, scale)
     for index, (key, desc) in enumerate(right):
-        y = 34 + index * 16
+        y = 30 + index * 14
         draw_lines(surf, fonts, [key], palette.accent_2, 168, y, 11, scale, bold=True)
-        draw_lines(surf, fonts, [desc], palette.text, 210, y, 11, scale)
+        draw_lines(surf, fonts, [desc], palette.text, 214, y, 11, scale)
     draw_lines(surf, fonts, ["WASD in menus. CTRL+key while typing."], palette.text_soft, 16, 146, 10, scale)
+
+
+def _camera_card(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
+    if view.phase == "error":
+        x, _y, w, _h = PANEL
+        cursor = _label(surf, scale, fonts, "CAMERA", x + 8, _y + 8, palette.warn)
+        _paragraph(surf, scale, fonts, view.error or "Camera failed", x + 8, cursor, w - 16, 13, palette.warn, 4)
+        _hint(surf, scale, fonts, view.hint or "TAB snap again", palette)
+        return
+    if view.phase == "capturing" or not view.photo_lang:
+        _viewfinder(surf, scale, palette, view, fonts)
+        _hint(surf, scale, fonts, view.hint or "TAB  SPACE  ENTER snap", palette)
+        if view.flash > 0.02:
+            x, y, w, h = PANEL
+            alpha = int(min(230, 255 * view.flash))
+            alpha_rect(surf, scale, x + 7, y + 7, w - 14, h - 24, (255, 255, 255), alpha, radius=5)
+        return
+    _camera_result(surf, scale, palette, view, fonts)
+    _hint(surf, scale, fonts, view.hint or "TAB snap again", palette)
+
+
+def _viewfinder(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
+    x, y, w, h = PANEL
+    vx, vy, vw, vh = x + 8, y + 8, w - 16, h - 28
+    alpha_rect(surf, scale, vx, vy, vw, vh, darken(palette.panel, 0.45), 168, radius=5)
+    pen = Pen(surf, scale)
+    pen.rect(mix(palette.accent, palette.panel_edge, 0.35), vx, vy, vw, vh, width=1, radius=5)
+    _finder_brackets(pen, vx, vy, vw, vh, palette.accent)
+    cx, cy = vx + vw / 2, vy + vh / 2 + 2
+    pen.circle(palette.accent_2, cx, cy, 9, width=1.15)
+    pen.circle(palette.accent, cx, cy, 1.5)
+    gap, arm = 12, 16
+    pen.line(palette.accent_2, cx - arm, cy, cx - gap, cy, 1.15)
+    pen.line(palette.accent_2, cx + gap, cy, cx + arm, cy, 1.15)
+    pen.line(palette.accent_2, cx, cy - arm, cx, cy - gap, 1.15)
+    pen.line(palette.accent_2, cx, cy + gap, cx, cy + arm, 1.15)
+    if view.phase == "capturing":
+        travel = (view.now * 0.72) % 1.0
+        sy = vy + 10 + (vh - 20) * travel
+        pen.line(lighten(palette.accent, 0.25), vx + 10, sy, vx + vw - 10, sy, 1.4)
+    status = "SCAN" if view.phase == "capturing" else ("DEMO" if view.backend_short == "DEMO" else "READY")
+    draw_lines(surf, fonts, ["CAM"], palette.accent, vx + 8, vy + 5, 11, scale, bold=True)
+    size = max(8, 11 * scale)
+    label_w = text_width(fonts, status, size, True) / scale
+    draw_lines(surf, fonts, [status], palette.accent_2, vx + vw - label_w - 8, vy + 5, 11, scale, bold=True)
+
+
+def _finder_brackets(pen: Pen, x: float, y: float, w: float, h: float, color) -> None:
+    length = 14
+    inset = 5
+    width = 1.7
+    pen.line(color, x + inset, y + inset, x + inset + length, y + inset, width)
+    pen.line(color, x + inset, y + inset, x + inset, y + inset + length, width)
+    pen.line(color, x + w - inset, y + inset, x + w - inset - length, y + inset, width)
+    pen.line(color, x + w - inset, y + inset, x + w - inset, y + inset + length, width)
+    pen.line(color, x + inset, y + h - inset, x + inset + length, y + h - inset, width)
+    pen.line(color, x + inset, y + h - inset, x + inset, y + h - inset - length, width)
+    pen.line(color, x + w - inset, y + h - inset, x + w - inset - length, y + h - inset, width)
+    pen.line(color, x + w - inset, y + h - inset, x + w - inset, y + h - inset - length, width)
+
+
+def _camera_result(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
+    x, y, w, _h = PANEL
+    left = x + 8
+    width = w - 16
+    top = y + 6
+    thumb_w, thumb_h = 64, 36
+    if view.thumb:
+        _blit_thumb(surf, scale, view.thumb, left, top, thumb_w, thumb_h, palette)
+        lang_x = left + thumb_w + 6
+        cursor = top + thumb_h + 4
+    else:
+        lang_x = left
+        cursor = top + 16
+    lang = (view.photo_lang or view.source_lang).upper()
+    _label(surf, scale, fonts, f"SIGN  {lang}", lang_x, top + 2, palette.text_dim)
+    cursor += _paragraph(surf, scale, fonts, view.source_text, left, cursor, width, 12, palette.text_dim, 2)
+    cursor += 3
+    _rule(surf, scale, left, cursor, width, palette)
+    cursor += 4
+    cursor = _label(surf, scale, fonts, _mochi_label(view), left, cursor, palette.accent)
+    _paragraph(surf, scale, fonts, view.translated_text, left, cursor, width, 13, palette.text, 2, bold=True)
+
+
+def _blit_thumb(surf, scale, data: bytes, x: float, y: float, w: float, h: float, palette: Theme) -> None:
+    pw = max(1, int(round(w * scale)))
+    ph = max(1, int(round(h * scale)))
+    key = (len(data), data[:24], pw, ph)
+    image = _THUMBS.get(key)
+    if image is None:
+        sheet = load_surface(data)
+        image = pygame.transform.smoothscale(sheet, (pw, ph)).convert_alpha()
+        mask = pygame.Surface((pw, ph), pygame.SRCALPHA)
+        radius = max(2, int(round(3 * scale)))
+        pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=radius)
+        image.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        if len(_THUMBS) > 6:
+            _THUMBS.clear()
+        _THUMBS[key] = image
+    alpha_rect(surf, scale, x + 1.2, y + 1.6, w, h, (0, 0, 0), 90, radius=3)
+    surf.blit(image, (int(round(x * scale)), int(round(y * scale))))
+    Pen(surf, scale).rect(palette.accent, x, y, w, h, width=1, radius=3)

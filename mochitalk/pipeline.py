@@ -27,6 +27,9 @@ class Job:
     pcm: bytes = b""
     sample_rate: int = 16000
     speak_lang: str = ""
+    demo: bool = False
+    image_path: str = ""
+    sample_index: int = 0
 
 
 @dataclass
@@ -39,6 +42,9 @@ class Result:
     audio: bytes | None = None
     error: str = ""
     note: str = ""
+    thumb: bytes = b""
+    source_lang: str = ""
+    target_lang: str = ""
 
 
 class Pipeline:
@@ -84,6 +90,8 @@ class Pipeline:
         try:
             backend = self.router.current()
             note = ""
+            if job.kind == "image":
+                return self._image(job, backend)
             if job.kind == "replay":
                 audio, note = self._speak(backend, job.text, job.speak_lang or job.target)
                 return Result(
@@ -117,6 +125,35 @@ class Pipeline:
             )
         except Exception as exc:  # noqa: BLE001 - surface a short line on the panel
             return Result(job.kind, job.generation, False, error=short_error(exc, *secrets))
+
+    def _image(self, job: Job, backend) -> Result:
+        from mochitalk.camera.service import scan_sign
+
+        scanned = scan_sign(
+            demo=job.demo,
+            image_path=job.image_path,
+            sample_index=job.sample_index,
+            source=job.source,
+            target=job.target,
+            backend=backend,
+            openai_key=self.router.config.openai_api_key,
+            groq_key=self.router.config.groq_api_key,
+            backend_id=self.router.config.backend,
+        )
+        audio, speak_note = self._speak(backend, scanned.translated_text, scanned.target_lang or job.target)
+        note = " ".join(part for part in (scanned.note, speak_note) if part).strip()
+        return Result(
+            "image",
+            job.generation,
+            True,
+            source_text=scanned.source_text,
+            translated_text=scanned.translated_text,
+            audio=audio,
+            note=note,
+            thumb=scanned.thumb,
+            source_lang=scanned.source_lang,
+            target_lang=scanned.target_lang,
+        )
 
     def _speak(self, backend, text: str, lang: str) -> tuple[bytes | None, str]:
         try:

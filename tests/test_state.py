@@ -66,6 +66,8 @@ def test_swap_mode_cycle_and_live_vad() -> None:
     session.on_key_down("mode", 0)
     assert session.mode == "type"
     session.on_key_down("mode", 0)
+    assert session.mode == "cam"
+    session.on_key_down("mode", 0)
     assert session.mode == "ptt"
 
     live = Session(mode="live")

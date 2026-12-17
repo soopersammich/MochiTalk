@@ -15,10 +15,18 @@ def hint_for(session: Session) -> str:
         if session.ptt_latched:
             return "TAB again to send   ESC cancel"
         return "Release to send   ESC cancel"
+    if session.phase == "capturing":
+        return "Reading the sign   ESC cancel"
     if session.phase == "translating":
         return "ESC cancel"
     if session.phase == "error":
         return "ESC back   TAB try again"
+    if session.mode == "cam":
+        if session.note:
+            return session.note
+        if session.photo_lang:
+            return "TAB snap again   H history"
+        return "TAB  SPACE  ENTER snap"
     if session.note:
         return session.note
     if session.mode == "type":
@@ -62,6 +70,9 @@ def build_view(session: Session, settings_rows: list[tuple[str, str, str]], font
         font_name=font_name,
         ptt_latched=session.ptt_latched,
         show_cursor=session.mode == "type" and session.overlay == "none" and int(now * 2) % 2 == 0,
+        flash=session.flash,
+        thumb=session.thumb,
+        photo_lang=session.photo_lang,
     )
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pygame
 
+from mochitalk.camera.samples import sample_at, sample_png
 from mochitalk.models import View
 from mochitalk.phrases import PHRASES, welcome
 from mochitalk.ui.fonts import FontBook
@@ -150,6 +151,54 @@ def scenes() -> list[tuple[str, View]]:
                 show_cursor=True,
                 hint="ENTER send   TAB talk   CTRL+S swap",
                 **{k: v for k, v in base.items() if k != "hint"},
+            ),
+        ),
+        (
+            "mochitalk-cam-viewfinder.png",
+            View(
+                theme_id="sakura_night",
+                phase="idle",
+                mode="cam",
+                hint="TAB  SPACE  ENTER snap",
+                **{k: v for k, v in base.items() if k != "hint"},
+            ),
+        ),
+        (
+            "mochitalk-cam-ramen.png",
+            View(
+                theme_id="cyber_neon",
+                phase="speaking",
+                mode="cam",
+                source_lang="ja",
+                target_lang="en",
+                photo_lang="ja",
+                source_text=sample_at(0).source_text,
+                translated_text=sample_at(0).translations["en"],
+                thumb=sample_png(sample_at(0)),
+                hint="TAB snap again   H history",
+                backend_short="DEMO",
+                wifi="up",
+                mic="sim",
+                now=0.62,
+            ),
+        ),
+        (
+            "mochitalk-cam-station.png",
+            View(
+                theme_id="shrine_sunset",
+                phase="speaking",
+                mode="cam",
+                source_lang="ja",
+                target_lang="en",
+                photo_lang="ja",
+                source_text=sample_at(1).source_text,
+                translated_text=sample_at(1).translations["en"],
+                thumb=sample_png(sample_at(1)),
+                hint="TAB snap again   H history",
+                backend_short="DEMO",
+                wifi="up",
+                mic="sim",
+                now=0.7,
             ),
         ),
     ]

@@ -31,7 +31,7 @@ _LOADED = False
 
 
 def pose_for(phase: str) -> str:
-    if phase in ("listening", "translating"):
+    if phase in ("listening", "translating", "capturing"):
         return "listening"
     if phase == "speaking":
         return "speaking"
@@ -107,14 +107,15 @@ def _frame(pose: str, width: int, height: int) -> pygame.Surface | None:
 
 
 def _rim(theme: Theme, phase: str, now: float) -> tuple[tuple[int, int, int], int]:
-    pulse = 0.5 + 0.5 * math.sin(now * (5.2 if phase == "listening" else 2.1))
+    attentive = phase in ("listening", "capturing")
+    pulse = 0.5 + 0.5 * math.sin(now * (5.2 if attentive else 2.1))
     if phase == "error":
         return theme.warn, int(150 + 70 * pulse)
     if phase == "speaking":
         return mix(theme.accent_2, (255, 244, 224), 0.35 + 0.25 * pulse), int(120 + 90 * pulse)
     if phase == "translating":
         return mix(theme.accent, theme.accent_2, 0.35 + 0.45 * pulse), int(110 + 80 * pulse)
-    if phase == "listening":
+    if attentive:
         return mix(theme.accent, (255, 255, 255), 0.12 + 0.38 * pulse), int(130 + 100 * pulse)
     breathe = 0.45 + 0.15 * math.sin(now * 1.6)
     return mix(theme.accent, theme.accent_2, 0.3), int(70 + 50 * breathe)
@@ -126,7 +127,7 @@ def draw_portrait(surf: pygame.Surface, scale: int, theme: Theme, phase: str, no
         return False
     pose = pose_for(phase)
     x, y, w, h = PORTRAIT
-    bob = math.sin(now * 1.7) * (1.15 if phase == "listening" else 0.85)
+    bob = math.sin(now * 1.7) * (1.15 if phase in ("listening", "capturing") else 0.85)
     shake = math.sin(now * 26) * 0.7 if phase == "error" else 0.0
     y += bob
     x += shake

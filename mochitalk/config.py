@@ -15,7 +15,7 @@ from mochitalk.languages import normalize_code
 from mochitalk.themes import normalize_theme
 
 BACKENDS = ("free", "openai", "groq", "offline", "demo")
-MODES = ("ptt", "live", "type")
+MODES = ("ptt", "live", "type", "cam")
 _SECRETS = ("openai_api_key", "groq_api_key")
 
 
