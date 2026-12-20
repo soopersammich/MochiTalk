@@ -11,8 +11,9 @@ import os
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
+from mochitalk.companions import DEFAULT_COMPANION, normalize_companion
 from mochitalk.languages import normalize_code
-from mochitalk.themes import normalize_theme
+from mochitalk.themes import DEFAULT_THEME, normalize_theme
 
 BACKENDS = ("free", "openai", "groq", "offline", "demo")
 MODES = ("ptt", "live", "type", "cam")
@@ -32,7 +33,8 @@ class Config:
     source_lang: str = "en"
     target_lang: str = "ja"
     mode: str = "ptt"
-    theme: str = "sakura_night"
+    theme: str = DEFAULT_THEME
+    companion: str = DEFAULT_COMPANION
     openai_api_key: str = field(default="", repr=False)
     groq_api_key: str = field(default="", repr=False)
     openai_transcribe_model: str = "gpt-4o-mini-transcribe"
@@ -63,6 +65,7 @@ class Config:
         if self.source_lang == self.target_lang:
             self.target_lang = "ja" if self.source_lang != "ja" else "en"
         self.theme = normalize_theme(self.theme)
+        self.companion = normalize_companion(self.companion)
         self.history_limit = max(5, min(100, int(self.history_limit)))
         self.sample_rate = 16000 if int(self.sample_rate) < 8000 else int(self.sample_rate)
         self.ptt_hold_ms = max(120, min(800, int(self.ptt_hold_ms)))
@@ -95,6 +98,7 @@ def _apply_env(cfg: Config) -> None:
         "MOCHITALK_SOURCE": "source_lang",
         "MOCHITALK_TARGET": "target_lang",
         "MOCHITALK_THEME": "theme",
+        "MOCHITALK_COMPANION": "companion",
         "MOCHITALK_MODE": "mode",
         "OPENAI_API_KEY": "openai_api_key",
         "GROQ_API_KEY": "groq_api_key",
@@ -117,6 +121,7 @@ def apply_overrides(
     source: str | None = None,
     target: str | None = None,
     theme: str | None = None,
+    companion: str | None = None,
     mode: str | None = None,
     demo: bool = False,
 ) -> Config:
@@ -130,6 +135,8 @@ def apply_overrides(
         cfg.target_lang = target
     if theme:
         cfg.theme = theme
+    if companion:
+        cfg.companion = companion
     if mode:
         cfg.mode = mode
     cfg.validate()

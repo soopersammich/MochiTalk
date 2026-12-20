@@ -1,6 +1,6 @@
-# MochiTalk
+# MochiTalk Grimdark
 
-MochiTalk is a real-time voice and text translator for the [M5Stack Cardputer Zero](https://docs.m5stack.com/en/core/Cardputer-Zero). The screen is a 1.9 inch ST7789 panel at **320 × 170**. The app draws that resolution directly with pygame-ce, and a fox-eared companion named Mochi reacts while you talk, type, or listen.
+This branch is a grimdark variant of MochiTalk, a real-time voice and text translator for the [M5Stack Cardputer Zero](https://docs.m5stack.com/en/core/Cardputer-Zero). The screen is a 1.9 inch ST7789 panel at **320 × 170**. The app draws that resolution directly with pygame-ce. Two original companions react while you talk, type, or listen: **Vesper**, a cute chibi armored gothic sister, and **Oss**, a cute chibi servo skull.
 
 It also runs as a desktop preview on macOS and Linux. Pass `--windowed --scale 3` and the same HUD is drawn three times larger.
 
@@ -12,7 +12,8 @@ It also runs as a desktop preview on macOS and Linux. Pass `--windowed --scale 3
 - **Camera mode.** Point the lens at a sign or menu. `K` opens CAM. `Tab`, `Space`, or `Enter` snaps a photo, reads it, shows both lines, and speaks the translation.
 - **Swap.** One key flips source and target.
 - **Twenty languages.** English, Japanese, Spanish, French, German, Korean, Chinese, Italian, Portuguese, Russian, Arabic, Hindi, Vietnamese, Thai, Indonesian, Turkish, Polish, Dutch, Ukrainian, and Swedish.
-- **Three themes.** Sakura Night, Cyber Neon, and Shrine Sunset. Petals, stars, or embers drift on the left stage.
+- **Three grimdark themes.** Obsidian Vigil, Crimson Nave, and Incense Ash. Ash, embers, or incense smoke drift on the left stage.
+- **Two companions.** Press `P` to switch Vesper and Oss. Each has idle, listening, and speaking portraits.
 - **Replay and history.** `R` speaks the last line again. `H` opens the recent list.
 
 ## Backends
@@ -43,12 +44,27 @@ chmod +x install_cardputer_zero.sh
 
 The script installs SDL2, ALSA utilities, `espeak-ng`, DejaVu, WenQuanYi Micro Hei, and Noto core fonts, then creates `.venv` and installs pygame-ce. On aarch64 it also adds the piwheels index. It adds your user to `audio`, `video`, `input`, and `render`. Log out once if the microphone or the KMS display was denied.
 
+A source tarball of this variant unpacks to the same tree. After `tar -xzf mochitalk-grimdark-1.1.0-cardputer.tar.gz`, run the installer from that folder.
+
 Options:
 
 - `--full-fonts` also installs `fonts-noto-cjk` (a large package). WenQuanYi Micro Hei already covers Japanese, Chinese, and Korean.
 - `--core-only` skips SpeechRecognition, deep-translator, and edge-tts. Typing plus MyMemory plus espeak-ng still works.
 - `--autostart` writes `~/.config/autostart/mochitalk.desktop`.
 - `--kiosk` writes a systemd user unit that launches fullscreen with `SDL_VIDEODRIVER=kmsdrm`. Prefer this on a console boot. On a running desktop, use `--autostart` instead.
+
+## Debian packages
+
+Architecture `all` and `arm64` packages install `mochitalk` on PATH and the app under `/usr/lib/mochitalk`:
+
+```bash
+sudo apt-get install ./mochitalk-grimdark_1.1.0_all.deb
+# or, on the Cardputer Zero / Raspberry Pi:
+sudo apt-get install ./mochitalk-grimdark_1.1.0_arm64.deb
+mochitalk --demo --fullscreen
+```
+
+The packages depend on `python3` and `python3-pygame`. Speech, OCR, and CJK fonts are recommended extras, the same set the installer script pulls in.
 
 ## Desktop preview
 
@@ -57,9 +73,10 @@ python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python -m mochitalk --demo --windowed --scale 3
+python -m mochitalk --demo --windowed --scale 3 --companion servo
 ```
 
-`scripts/preview.sh` does the same thing.
+`scripts/preview.sh` does the same thing. Press `P` to switch companions.
 
 ## macOS
 
@@ -99,7 +116,7 @@ The Cardputer Zero keyboard is a 46-key QWERTY matrix plus two top keys, `Esc/Ho
 | `S` | Swap languages | Down | Letter, or swap with Ctrl |
 | `M` | Cycle PTT, LIVE, TYPE, CAM | | Ctrl+M cycles mode |
 | `K` | Camera mode | | Ctrl+K opens the camera |
-| `L` `T` `B` `H` | Language, theme, backend, history | | Ctrl+letter does the same |
+| `L` `T` `P` `B` `H` | Language, theme, companion, backend, history | | Ctrl+letter does the same |
 | `R` | Replay last line | | Ctrl+R replays |
 | `F` `Z` `X` `C` | Up, left, down, right | Up, left, down, right | Letters |
 | `W` `A` `D` | Up, left, right | Up, left, right | Letters |
@@ -116,7 +133,7 @@ A short `Tab` press latches the microphone until the next press. Holding it for 
 - **PTT.** The default. Talk, release, read both lines, hear the translation.
 - **LIVE.** The mic stays open. Speech has to stay above the energy threshold for a few frames. About 700 ms of quiet, or 12 seconds, ends the utterance.
 - **TYPE.** The draft sits in the dialogue card. `Enter` translates it. The draft stops at 96 characters.
-- **CAM.** A viewfinder sits in the dialogue card. `Tab`, `Space`, or `Enter` snaps a photo. The card then shows a thumbnail, the text on the sign, and the translation. Mochi holds the listening pose while the photo is read and the speaking pose while the translation plays.
+- **CAM.** A viewfinder sits in the dialogue card. `Tab`, `Space`, or `Enter` snaps a photo. The card then shows a thumbnail, the text on the sign, and the translation. The companion holds the listening pose while the photo is read and the speaking pose while the translation plays.
 
 Set the source language to the language printed on the sign and the target to the language you want to hear. `K` jumps straight to CAM.
 
@@ -156,7 +173,7 @@ python -m mochitalk --image sign.jpg --source ja --target en --windowed --scale 
 
 `--image` opens CAM and snaps that file once. Passing `--demo` as well keeps the run offline, so that file is read with `tesseract` instead of vision.
 
-`S` swaps the pair immediately, including while a menu is choosing the other side: picking the language that is already on the opposite side swaps the two and keeps the cursor on the side you were editing. `Esc` restores the pair, theme, or backend from the moment the menu opened.
+`S` swaps the pair immediately, including while a menu is choosing the other side: picking the language that is already on the opposite side swaps the two and keeps the cursor on the side you were editing. `Esc` restores the pair, theme, companion, or backend from the moment the menu opened.
 
 ## Configuration
 
@@ -168,7 +185,8 @@ Environment variables override the file at runtime and are not copied into it:
 | --- | --- |
 | `MOCHITALK_BACKEND` | `free`, `openai`, `groq`, `offline`, `demo` |
 | `MOCHITALK_SOURCE` `MOCHITALK_TARGET` | Language codes |
-| `MOCHITALK_THEME` | `sakura_night`, `cyber_neon`, `shrine_sunset` |
+| `MOCHITALK_THEME` | `obsidian_vigil`, `crimson_nave`, `incense_ash` |
+| `MOCHITALK_COMPANION` | `sister` (Vesper) or `servo` (Oss) |
 | `MOCHITALK_MODE` | `ptt`, `live`, `type`, `cam` |
 | `OPENAI_API_KEY` | Enables the OpenAI backend |
 | `GROQ_API_KEY` | Enables the Groq backend |
@@ -216,7 +234,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite covers the session state machine, the Cardputer key map, config persistence (including keys that must stay out of the file), the backend router, the energy VAD, and a headless 320 × 170 render of every theme and overlay. UI tests force `SDL_VIDEODRIVER=dummy`.
+The suite covers the session state machine, the Cardputer key map, config persistence (including keys that must stay out of the file), companion selection, the backend router, the energy VAD, and a headless 320 × 170 render of every theme, companion, and overlay. UI tests force `SDL_VIDEODRIVER=dummy`.
 
 ## Memory
 

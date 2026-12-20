@@ -1,1 +1,1 @@
-"""320x170 anime HUD."""
+"""320x170 grimdark HUD."""

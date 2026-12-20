@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mochitalk"
-version = "1.0.0"
-description = "Anime real-time voice and text translator for the M5Stack Cardputer Zero"
+version = "1.1.0"
+description = "Grimdark real-time voice and text translator for the M5Stack Cardputer Zero"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["pygame-ce>=2.5.2"]

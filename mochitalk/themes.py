@@ -1,4 +1,4 @@
-"""Three original anime HUD themes sized for a 1.9 inch panel."""
+"""Grimdark HUD themes sized for a 1.9 inch panel."""
 
 from __future__ import annotations
 
@@ -32,81 +32,90 @@ class Theme:
     motif: str
 
 
+DEFAULT_THEME = "obsidian_vigil"
+
+# Older pastel theme ids still load, mapped onto the grimdark set.
+_LEGACY = {
+    "sakura_night": "obsidian_vigil",
+    "cyber_neon": "crimson_nave",
+    "shrine_sunset": "incense_ash",
+}
+
 THEMES: tuple[Theme, ...] = (
     Theme(
-        id="sakura_night",
-        name="Sakura Night",
-        sky_top=(14, 8, 32),
-        sky_bottom=(72, 24, 78),
-        ground=(24, 12, 40),
-        bar=(16, 8, 30),
-        panel=(36, 16, 52),
-        panel_edge=(255, 176, 206),
-        accent=(255, 150, 196),
-        accent_2=(255, 214, 148),
-        text=(255, 246, 252),
-        text_dim=(214, 176, 198),
-        text_soft=(168, 140, 168),
-        warn=(255, 120, 140),
-        good=(176, 240, 196),
-        hair=(255, 128, 186),
-        hair_hi=(255, 196, 220),
-        cloth=(176, 140, 255),
-        cloth_shade=(124, 96, 196),
-        eye=(92, 36, 78),
-        outline=(42, 20, 40),
-        particle="sakura",
-        motif="moon",
+        id="obsidian_vigil",
+        name="Obsidian Vigil",
+        sky_top=(8, 7, 10),
+        sky_bottom=(28, 22, 24),
+        ground=(12, 10, 12),
+        bar=(10, 8, 10),
+        panel=(22, 18, 20),
+        panel_edge=(196, 164, 92),
+        accent=(212, 176, 96),
+        accent_2=(168, 36, 42),
+        text=(236, 228, 214),
+        text_dim=(186, 172, 154),
+        text_soft=(132, 120, 108),
+        warn=(214, 72, 64),
+        good=(168, 196, 132),
+        hair=(214, 206, 196),
+        hair_hi=(236, 230, 220),
+        cloth=(48, 42, 46),
+        cloth_shade=(28, 24, 26),
+        eye=(72, 28, 32),
+        outline=(12, 10, 12),
+        particle="ash",
+        motif="cathedral",
     ),
     Theme(
-        id="cyber_neon",
-        name="Cyber Neon",
-        sky_top=(2, 6, 18),
-        sky_bottom=(14, 8, 40),
-        ground=(4, 10, 22),
-        bar=(4, 8, 18),
-        panel=(6, 14, 30),
-        panel_edge=(0, 240, 255),
-        accent=(0, 240, 255),
-        accent_2=(255, 46, 214),
-        text=(232, 255, 255),
-        text_dim=(150, 196, 210),
-        text_soft=(96, 130, 150),
-        warn=(255, 80, 130),
-        good=(80, 255, 190),
-        hair=(0, 214, 236),
-        hair_hi=(180, 255, 255),
-        cloth=(255, 46, 214),
-        cloth_shade=(150, 20, 130),
-        eye=(0, 70, 90),
-        outline=(8, 16, 32),
-        particle="stars",
-        motif="grid",
-    ),
-    Theme(
-        id="shrine_sunset",
-        name="Shrine Sunset",
-        sky_top=(46, 14, 28),
-        sky_bottom=(112, 36, 40),
-        ground=(42, 14, 26),
-        bar=(52, 16, 28),
-        panel=(58, 18, 32),
-        panel_edge=(255, 196, 140),
-        accent=(255, 214, 164),
-        accent_2=(255, 92, 72),
-        text=(255, 246, 234),
-        text_dim=(255, 214, 186),
-        text_soft=(230, 170, 150),
-        warn=(255, 210, 120),
-        good=(255, 228, 160),
-        hair=(92, 28, 48),
-        hair_hi=(186, 72, 86),
-        cloth=(196, 48, 52),
-        cloth_shade=(122, 24, 36),
-        eye=(72, 24, 32),
-        outline=(48, 16, 24),
+        id="crimson_nave",
+        name="Crimson Nave",
+        sky_top=(16, 6, 8),
+        sky_bottom=(52, 14, 18),
+        ground=(22, 8, 10),
+        bar=(18, 6, 8),
+        panel=(36, 12, 16),
+        panel_edge=(214, 86, 72),
+        accent=(232, 196, 120),
+        accent_2=(196, 42, 48),
+        text=(244, 230, 220),
+        text_dim=(214, 168, 156),
+        text_soft=(168, 112, 108),
+        warn=(255, 120, 96),
+        good=(196, 176, 112),
+        hair=(196, 48, 52),
+        hair_hi=(232, 120, 108),
+        cloth=(92, 18, 24),
+        cloth_shade=(52, 10, 14),
+        eye=(96, 20, 24),
+        outline=(18, 6, 8),
         particle="embers",
-        motif="torii",
+        motif="reliquary",
+    ),
+    Theme(
+        id="incense_ash",
+        name="Incense Ash",
+        sky_top=(14, 13, 12),
+        sky_bottom=(42, 38, 34),
+        ground=(20, 18, 16),
+        bar=(16, 14, 13),
+        panel=(32, 28, 26),
+        panel_edge=(214, 206, 190),
+        accent=(220, 210, 188),
+        accent_2=(176, 132, 72),
+        text=(240, 234, 222),
+        text_dim=(196, 186, 170),
+        text_soft=(148, 138, 124),
+        warn=(196, 96, 72),
+        good=(176, 188, 148),
+        hair=(186, 178, 166),
+        hair_hi=(226, 220, 208),
+        cloth=(64, 58, 52),
+        cloth_shade=(36, 32, 28),
+        eye=(64, 48, 36),
+        outline=(16, 14, 12),
+        particle="incense",
+        motif="censer",
     ),
 )
 
@@ -114,9 +123,12 @@ BY_ID: dict[str, Theme] = {theme.id: theme for theme in THEMES}
 THEME_IDS: tuple[str, ...] = tuple(theme.id for theme in THEMES)
 
 
-def normalize_theme(theme_id: str, default: str = "sakura_night") -> str:
+def normalize_theme(theme_id: str, default: str = DEFAULT_THEME) -> str:
     if theme_id in BY_ID:
         return theme_id
+    mapped = _LEGACY.get(theme_id)
+    if mapped:
+        return mapped
     return default
 
 

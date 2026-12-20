@@ -8,6 +8,7 @@ import pygame
 
 from mochitalk.camera.imageutil import load_surface
 
+from mochitalk.companions import COMPANIONS, companion
 from mochitalk.languages import LANGUAGES, language
 from mochitalk.models import View
 from mochitalk.themes import THEMES, Theme, theme
@@ -45,7 +46,7 @@ class Renderer:
         draw_scene(surf, scale, palette)
         self.particles.draw(surf, scale, palette, front=False)
         body = "listening" if view.phase == "capturing" else view.phase
-        if not draw_portrait(surf, scale, palette, view.phase, view.now):
+        if not draw_portrait(surf, scale, palette, view.phase, view.now, view.companion_id):
             draw_mochi(surf, scale, CHAR[0], CHAR[1], palette, body, view.now, view.blink)
         self.particles.draw(surf, scale, palette, front=True)
         _panel(surf, scale, palette, view)
@@ -121,7 +122,7 @@ def _dialogue(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
         cursor = _label(surf, scale, fonts, "LISTENING", left, cursor, palette.accent)
         _waveform(surf, scale, WAVE, view.waveform or _auto_bars(view.now), palette)
         cursor = WAVE[1] + WAVE[3] + 6
-        message = "Live mic is open" if view.mode == "live" else (
+        message = "The auspex is open" if view.mode == "live" else (
             "Tap TAB again to send" if view.ptt_latched else "Release TAB to send"
         )
         _paragraph(surf, scale, fonts, message, left, cursor, width, 13, palette.text, 2)
@@ -135,8 +136,8 @@ def _dialogue(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
         _rule(surf, scale, left, cursor, width, palette)
         cursor += 6
         dots = "." * (int(view.now * 3) % 3 + 1)
-        cursor = _label(surf, scale, fonts, _mochi_label(view), left, cursor, palette.accent)
-        _paragraph(surf, scale, fonts, "Translating" + dots, left, cursor, width, 15, palette.text, 2, bold=True)
+        cursor = _label(surf, scale, fonts, _ally_label(view), left, cursor, palette.accent)
+        _paragraph(surf, scale, fonts, "Weighing the tongue" + dots, left, cursor, width, 15, palette.text, 2, bold=True)
         return
     if view.phase == "error":
         cursor = _label(surf, scale, fonts, "ERROR", left, cursor, palette.warn)
@@ -160,17 +161,17 @@ def _dialogue(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
         cursor += 3
         _rule(surf, scale, left, cursor, width, palette)
         cursor += 5
-        cursor = _label(surf, scale, fonts, _mochi_label(view), left, cursor, palette.accent)
+        cursor = _label(surf, scale, fonts, _ally_label(view), left, cursor, palette.accent)
         _paragraph(
             surf, scale, fonts, view.translated_text, left, cursor, width, 15, palette.text, 3, bold=True
         )
         _hint(surf, scale, fonts, view.note or view.hint, palette)
         return
     prompt = {
-        "live": "Listening for a voice.",
-        "type": "Type a line, then press Enter.",
-    }.get(view.mode, "Hold TAB to talk, or tap it.")
-    cursor = _label(surf, scale, fonts, "MOCHI", left, cursor, palette.accent)
+        "live": "The auspex waits for a voice.",
+        "type": "Inscribe a line, then Enter.",
+    }.get(view.mode, "Hold TAB. The vox is quiet.")
+    cursor = _label(surf, scale, fonts, companion(view.companion_id).short, left, cursor, palette.accent)
     _paragraph(surf, scale, fonts, prompt, left, cursor, width, 15, palette.text, 3, bold=True)
     _hint(surf, scale, fonts, view.hint, palette)
 
@@ -179,8 +180,8 @@ def _you_label(view: View) -> str:
     return f"YOU  {language(view.source_lang).code.upper()}"
 
 
-def _mochi_label(view: View) -> str:
-    return f"MOCHI  {language(view.target_lang).code.upper()}"
+def _ally_label(view: View) -> str:
+    return f"{companion(view.companion_id).short}  {language(view.target_lang).code.upper()}"
 
 
 def _label(surf, scale, fonts, text, x, y, color) -> float:
@@ -276,7 +277,7 @@ def _bar(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
     fill_rect(surf, scale, mode_x, 2, mode_w, 12, mix(palette.bar, palette.accent, 0.45), radius=4)
     draw_lines(surf, fonts, [mode], palette.text, mode_x + 4, 2, 10, scale, bold=True)
     draw_lines(surf, fonts, [view.backend_short], palette.accent_2, mode_x + mode_w + 6, 2, 10, scale, bold=True)
-    draw_lines(surf, fonts, ["MOCHI"], palette.text_dim, 168, 2, 11, scale, bold=True)
+    draw_lines(surf, fonts, [companion(view.companion_id).short], palette.text_dim, 168, 2, 11, scale, bold=True)
     _status_icons(surf, scale, palette, view)
 
 
@@ -310,6 +311,8 @@ def _overlay(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
         _language_menu(surf, scale, palette, view, fonts)
     elif view.overlay == "theme":
         _theme_menu(surf, scale, palette, view, fonts)
+    elif view.overlay == "companion":
+        _companion_menu(surf, scale, palette, view, fonts)
     elif view.overlay == "settings":
         _settings_menu(surf, scale, palette, view, fonts)
     elif view.overlay == "history":
@@ -365,6 +368,21 @@ def _theme_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> Non
     draw_lines(surf, fonts, ["F X choose    OK keep    ESC undo"], palette.text_soft, 16, 146, 10, scale)
 
 
+def _companion_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
+    draw_lines(surf, fonts, ["Companions"], palette.accent, 16, 14, 14, scale, bold=True)
+    for index, item in enumerate(COMPANIONS):
+        y = 40 + index * 46
+        selected = index == view.companion_index
+        fill_rect(surf, scale, 16, y, 288, 40, mix(palette.panel, palette.bar, 0.35), radius=6)
+        if selected:
+            fill_rect(surf, scale, 16, y, 288, 40, palette.accent, width=1.6, radius=6)
+        draw_lines(surf, fonts, [item.name], palette.text if not selected else palette.accent, 28, y + 6, 15, scale, bold=True)
+        draw_lines(surf, fonts, [item.blurb], palette.text_dim, 28, y + 22, 11, scale)
+        if selected:
+            draw_lines(surf, fonts, ["showing"], palette.accent_2, 230, y + 12, 11, scale, bold=True)
+    draw_lines(surf, fonts, ["F X choose    OK keep    ESC undo"], palette.text_soft, 16, 146, 10, scale)
+
+
 def _settings_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None:
     draw_lines(surf, fonts, ["Backend"], palette.accent, 16, 14, 14, scale, bold=True)
     rows = view.settings_rows or [("free", "Free online", "no key")]
@@ -414,6 +432,7 @@ def _help_menu(surf, scale, palette: Theme, view: View, fonts: FontBook) -> None
         ("K", "Camera"),
         ("L", "Languages"),
         ("T", "Themes"),
+        ("P", "Companion"),
     )
     right = (
         ("B", "Backend"),
@@ -513,7 +532,7 @@ def _camera_result(surf, scale, palette: Theme, view: View, fonts: FontBook) -> 
     cursor += 3
     _rule(surf, scale, left, cursor, width, palette)
     cursor += 4
-    cursor = _label(surf, scale, fonts, _mochi_label(view), left, cursor, palette.accent)
+    cursor = _label(surf, scale, fonts, _ally_label(view), left, cursor, palette.accent)
     _paragraph(surf, scale, fonts, view.translated_text, left, cursor, width, 13, palette.text, 2, bold=True)
 
 

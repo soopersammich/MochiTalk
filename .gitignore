@@ -8,5 +8,6 @@ __pycache__/
 .mochitalk/
 config.json
 previews/
+dist/
 *.wav
 .DS_Store

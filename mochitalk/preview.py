@@ -49,15 +49,17 @@ def scenes() -> list[tuple[str, View]]:
         wifi="up",
         mic="sim",
         now=0.55,
-        hint="TAB talk   S swap   L lang   H help",
+        hint="TAB talk   S swap   P ally   H help",
         lang_index=1,
+        companion_id="sister",
     )
+    servo = {**base, "companion_id": "servo"}
     return [
-        ("mochitalk-sakura-idle-en-ja.png", View(theme_id="sakura_night", phase="idle", mode="ptt", **base)),
+        ("mochitalk-obsidian-idle-en-ja.png", View(theme_id="obsidian_vigil", phase="idle", mode="ptt", **base)),
         (
-            "mochitalk-sakura-listening.png",
+            "mochitalk-obsidian-listening.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="listening",
                 mode="ptt",
                 waveform=list(SPEECH_BARS),
@@ -68,7 +70,7 @@ def scenes() -> list[tuple[str, View]]:
         (
             "mochitalk-language-picker.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="idle",
                 mode="ptt",
                 overlay="language",
@@ -78,16 +80,27 @@ def scenes() -> list[tuple[str, View]]:
         ),
         (
             "mochitalk-theme-picker.png",
-            View(theme_id="sakura_night", phase="idle", mode="ptt", overlay="theme", theme_index=0, **base),
+            View(theme_id="obsidian_vigil", phase="idle", mode="ptt", overlay="theme", theme_index=0, **base),
         ),
         (
-            "mochitalk-cyber-neon.png",
-            View(theme_id="cyber_neon", phase="idle", mode="ptt", backend_short="FREE", **{k: v for k, v in base.items() if k != "backend_short"}),
-        ),
-        (
-            "mochitalk-cyber-listening.png",
+            "mochitalk-companion-picker.png",
             View(
-                theme_id="cyber_neon",
+                theme_id="obsidian_vigil",
+                phase="idle",
+                mode="ptt",
+                overlay="companion",
+                companion_index=0,
+                **base,
+            ),
+        ),
+        (
+            "mochitalk-crimson-nave.png",
+            View(theme_id="crimson_nave", phase="idle", mode="ptt", backend_short="FREE", **{k: v for k, v in base.items() if k != "backend_short"}),
+        ),
+        (
+            "mochitalk-crimson-listening.png",
+            View(
+                theme_id="crimson_nave",
                 phase="listening",
                 mode="live",
                 waveform=list(SPEECH_BARS),
@@ -97,13 +110,13 @@ def scenes() -> list[tuple[str, View]]:
             ),
         ),
         (
-            "mochitalk-shrine-speaking.png",
-            View(theme_id="shrine_sunset", phase="speaking", mode="ptt", **base),
+            "mochitalk-incense-speaking.png",
+            View(theme_id="incense_ash", phase="speaking", mode="ptt", **base),
         ),
         (
             "mochitalk-history.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="idle",
                 mode="ptt",
                 overlay="history",
@@ -113,13 +126,13 @@ def scenes() -> list[tuple[str, View]]:
             ),
         ),
         (
-            "mochitalk-v2-sakura-idle.png",
-            View(theme_id="sakura_night", phase="idle", mode="ptt", **base),
+            "mochitalk-sister-idle.png",
+            View(theme_id="obsidian_vigil", phase="idle", mode="ptt", **base),
         ),
         (
-            "mochitalk-v2-sakura-listening.png",
+            "mochitalk-sister-listening.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="listening",
                 mode="ptt",
                 waveform=list(SPEECH_BARS),
@@ -128,23 +141,32 @@ def scenes() -> list[tuple[str, View]]:
             ),
         ),
         (
-            "mochitalk-v2-sakura-speaking.png",
-            View(theme_id="sakura_night", phase="speaking", mode="ptt", **base),
+            "mochitalk-sister-speaking.png",
+            View(theme_id="obsidian_vigil", phase="speaking", mode="ptt", **base),
         ),
         (
-            "mochitalk-v2-cyber-neon.png",
+            "mochitalk-servo-idle.png",
+            View(theme_id="obsidian_vigil", phase="idle", mode="ptt", **servo),
+        ),
+        (
+            "mochitalk-servo-listening.png",
             View(
-                theme_id="cyber_neon",
-                phase="idle",
+                theme_id="obsidian_vigil",
+                phase="listening",
                 mode="ptt",
-                backend_short="FREE",
-                **{k: v for k, v in base.items() if k != "backend_short"},
+                waveform=list(SPEECH_BARS),
+                hint="Release to send   ESC cancel",
+                **{k: v for k, v in servo.items() if k != "hint"},
             ),
+        ),
+        (
+            "mochitalk-servo-speaking.png",
+            View(theme_id="obsidian_vigil", phase="speaking", mode="ptt", **servo),
         ),
         (
             "mochitalk-type-mode.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="idle",
                 mode="type",
                 draft="Excuse me, where is the station?",
@@ -156,7 +178,7 @@ def scenes() -> list[tuple[str, View]]:
         (
             "mochitalk-cam-viewfinder.png",
             View(
-                theme_id="sakura_night",
+                theme_id="obsidian_vigil",
                 phase="idle",
                 mode="cam",
                 hint="TAB  SPACE  ENTER snap",
@@ -166,7 +188,7 @@ def scenes() -> list[tuple[str, View]]:
         (
             "mochitalk-cam-ramen.png",
             View(
-                theme_id="cyber_neon",
+                theme_id="crimson_nave",
                 phase="speaking",
                 mode="cam",
                 source_lang="ja",
@@ -180,12 +202,13 @@ def scenes() -> list[tuple[str, View]]:
                 wifi="up",
                 mic="sim",
                 now=0.62,
+                companion_id="sister",
             ),
         ),
         (
             "mochitalk-cam-station.png",
             View(
-                theme_id="shrine_sunset",
+                theme_id="incense_ash",
                 phase="speaking",
                 mode="cam",
                 source_lang="ja",
@@ -199,6 +222,7 @@ def scenes() -> list[tuple[str, View]]:
                 wifi="up",
                 mic="sim",
                 now=0.7,
+                companion_id="servo",
             ),
         ),
     ]

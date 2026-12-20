@@ -46,7 +46,7 @@ else
   SUDO="sudo"
 fi
 
-echo "MochiTalk installer"
+echo "MochiTalk Grimdark installer"
 echo "  machine: $(uname -m)"
 echo "  root:    $ROOT"
 
