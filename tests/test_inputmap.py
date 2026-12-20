@@ -16,6 +16,7 @@ def test_main_screen_hotkeys_and_cardputer_cluster() -> None:
     assert action_for("w", typing=False, overlay=True, ctrl=False) == "up"
     assert action_for("s", typing=False, overlay=True, ctrl=False) == "down"
     assert action_for("l", typing=False, overlay=False, ctrl=False) == "lang"
+    assert action_for("p", typing=False, overlay=False, ctrl=False) == "companion"
     assert action_for("k", typing=False, overlay=False, ctrl=False) == "camera"
     assert action_for("k", typing=True, overlay=False, ctrl=False) is None
     assert action_for("k", typing=True, overlay=False, ctrl=True) == "camera"

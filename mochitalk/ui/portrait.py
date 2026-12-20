@@ -1,4 +1,4 @@
-"""Glamorous companion portraits in a visual-novel frame.
+"""Grimdark companion portraits in a visual-novel frame.
 
 The files in ``mochitalk/assets`` are 300×438. A ``--scale 3`` window is
 960×510, and the frame is exactly 300×438 device pixels, so the portrait is
@@ -9,25 +9,20 @@ never a nearest-neighbor blow-up of the 320×170 frame.
 from __future__ import annotations
 
 import math
-from pathlib import Path
 
 import pygame
 
+from mochitalk.companions import DEFAULT_COMPANION, normalize_companion, pose_files, pose_path
 from mochitalk.themes import Theme
 from mochitalk.ui.draw import Pen, alpha_rect, lighten, mix
 from mochitalk.ui.layout import PORTRAIT
 
-ASSET_DIR = Path(__file__).resolve().parent.parent / "assets"
 ASSET_SIZE = (300, 438)
-POSE_FILES = {
-    "idle": ASSET_DIR / "companion_idle.jpg",
-    "listening": ASSET_DIR / "companion_listening.jpg",
-    "speaking": ASSET_DIR / "companion_speaking.jpg",
-}
+POSE_FILES = pose_files()
 
-_SOURCES: dict[str, pygame.Surface] = {}
-_FRAMES: dict[tuple[str, int, int], pygame.Surface] = {}
-_LOADED = False
+_SOURCES: dict[tuple[str, str], pygame.Surface] = {}
+_FRAMES: dict[tuple[str, str, int, int], pygame.Surface] = {}
+_LOADED: set[str] = set()
 
 
 def pose_for(phase: str) -> str:
@@ -38,23 +33,23 @@ def pose_for(phase: str) -> str:
     return "idle"
 
 
-def assets_ready() -> bool:
-    return all(path.is_file() for path in POSE_FILES.values())
+def assets_ready(companion_id: str | None = None) -> bool:
+    files = pose_files() if companion_id is None else pose_files(companion_id)
+    return all(path.is_file() for path in files.values())
 
 
-def _sources() -> dict[str, pygame.Surface]:
-    global _LOADED
-    if _LOADED:
-        return _SOURCES
-    _LOADED = True
-    for pose, path in POSE_FILES.items():
-        if not path.is_file():
-            continue
-        try:
-            _SOURCES[pose] = pygame.image.load(str(path)).convert()
-        except Exception:
-            continue
-    return _SOURCES
+def _sources(companion_id: str) -> dict[str, pygame.Surface]:
+    companion_id = normalize_companion(companion_id)
+    if companion_id not in _LOADED:
+        _LOADED.add(companion_id)
+        for pose, path in pose_files(companion_id).items():
+            if not path.is_file():
+                continue
+            try:
+                _SOURCES[(companion_id, pose)] = pygame.image.load(str(path)).convert()
+            except Exception:
+                continue
+    return {pose: _SOURCES[(companion_id, pose)] for pose in ("idle", "listening", "speaking") if (companion_id, pose) in _SOURCES}
 
 
 def _cover(src: pygame.Surface, width: int, height: int) -> pygame.Surface:
@@ -75,12 +70,13 @@ def _cover(src: pygame.Surface, width: int, height: int) -> pygame.Surface:
     return scaled.subsurface((x, y, width, height)).copy()
 
 
-def _frame(pose: str, width: int, height: int) -> pygame.Surface | None:
-    key = (pose, width, height)
+def _frame(companion_id: str, pose: str, width: int, height: int) -> pygame.Surface | None:
+    key = (companion_id, pose, width, height)
     cached = _FRAMES.get(key)
     if cached is not None:
         return cached
-    src = _sources().get(pose) or _sources().get("idle")
+    sources = _sources(companion_id)
+    src = sources.get(pose) or sources.get("idle")
     if src is None:
         return None
     # 1:1 when the destination already matches the master asset.
@@ -94,13 +90,13 @@ def _frame(pose: str, width: int, height: int) -> pygame.Surface | None:
     for y in range(start, height):
         t = (y - start) / max(1, height - start)
         alpha = int(188 * (t ** 1.25))
-        pygame.draw.line(vignette, (8, 4, 16, alpha), (0, y), (width, y))
+        pygame.draw.line(vignette, (8, 6, 8, alpha), (0, y), (width, y))
     photo.blit(vignette, (0, 0))
     radius = max(8, int(min(width, height) * 0.075))
     mask = pygame.Surface((width, height), pygame.SRCALPHA)
     pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=radius)
     photo.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
-    if len(_FRAMES) > 12:
+    if len(_FRAMES) > 24:
         _FRAMES.clear()
     _FRAMES[key] = photo
     return photo
@@ -121,9 +117,17 @@ def _rim(theme: Theme, phase: str, now: float) -> tuple[tuple[int, int, int], in
     return mix(theme.accent, theme.accent_2, 0.3), int(70 + 50 * breathe)
 
 
-def draw_portrait(surf: pygame.Surface, scale: int, theme: Theme, phase: str, now: float) -> bool:
+def draw_portrait(
+    surf: pygame.Surface,
+    scale: int,
+    theme: Theme,
+    phase: str,
+    now: float,
+    companion_id: str = DEFAULT_COMPANION,
+) -> bool:
     """Draw the framed portrait. Returns False when the art is missing."""
-    if not _sources():
+    companion_id = normalize_companion(companion_id)
+    if not _sources(companion_id):
         return False
     pose = pose_for(phase)
     x, y, w, h = PORTRAIT
@@ -136,10 +140,14 @@ def draw_portrait(surf: pygame.Surface, scale: int, theme: Theme, phase: str, no
     alpha_rect(surf, scale, x - 0.8, y - 0.8, w + 1.6, h + 1.6, color, alpha, radius=10, width=1.6)
     width = max(1, int(round(w * scale)))
     height = max(1, int(round(h * scale)))
-    frame = _frame(pose, width, height)
+    frame = _frame(companion_id, pose, width, height)
     if frame is None:
         return False
     surf.blit(frame, (int(round(x * scale)), int(round(y * scale))))
     pen = Pen(surf, scale)
     pen.rect(lighten(color, 0.25), x + 0.7, y + 0.7, w - 1.4, h - 1.4, width=1, radius=8)
     return True
+
+
+def default_pose_path(pose: str = "idle"):
+    return pose_path(DEFAULT_COMPANION, pose)

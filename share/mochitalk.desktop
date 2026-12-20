@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=MochiTalk
-Comment=Anime voice and text translator for Cardputer Zero
+Comment=Grimdark voice and text translator for Cardputer Zero
 Exec=@PYTHON@ -m mochitalk
 Terminal=false
 Categories=Utility;AudioVideo;

@@ -1,4 +1,4 @@
-"""A few drifting petals and soft bokeh lights. Counts stay tiny on a 1 GHz CPU."""
+"""A few drifting ash, embers, and incense wisps. Counts stay tiny on a 1 GHz CPU."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class Particle:
 
 
 class ParticleField:
-    def __init__(self, kind: str = "sakura", seed: int = 1, count: int = 18) -> None:
+    def __init__(self, kind: str = "ash", seed: int = 1, count: int = 18) -> None:
         self.kind = kind
         self.count = count
         self.rng = random.Random(seed)
@@ -44,7 +44,7 @@ class ParticleField:
             part.x += part.vx * dt
             part.y += part.vy * dt
             part.spin += dt * (1.4 if part.front else 0.4)
-            if self.kind == "embers":
+            if self.kind in ("embers", "incense"):
                 if part.y < 12 or part.x < -6 or part.x > 326:
                     self._place(part, False)
             elif part.y > 174 or part.x < -8 or part.x > 328:
@@ -59,8 +59,10 @@ class ParticleField:
             self._draw_one(surf, scale, theme, part)
 
     def _draw_one(self, surf: pygame.Surface, scale: int, theme: Theme, part: Particle) -> None:
-        if part.front and self.kind != "stars":
-            color = theme.accent if part.tint == 0 else theme.accent_2
+        if part.front and self.kind in ("ash", "sakura"):
+            color = theme.accent if part.tint == 0 else theme.text_dim
+            if self.kind == "ash":
+                color = theme.text_soft if part.tint == 0 else theme.accent
             base = self._petal(scale, color)
             angle = (part.spin * 40 + part.tint * 30) % 360
             image = pygame.transform.rotate(base, angle)
@@ -69,9 +71,14 @@ class ParticleField:
                 (int(part.x * scale) - image.get_width() // 2, int(part.y * scale) - image.get_height() // 2),
             )
             return
-        color = theme.accent if part.tint == 0 else (theme.accent_2 if self.kind != "stars" else (255, 255, 255))
-        diameter = max(4, int(part.size * scale * (2.4 if not part.front else 1.2)))
-        glow = self._glow(diameter, color, 90 if self.kind == "stars" else 70)
+        if self.kind == "incense":
+            color = theme.text_dim if part.tint == 0 else theme.accent
+        elif self.kind == "ash":
+            color = theme.text_soft if part.tint == 0 else theme.accent
+        else:
+            color = theme.accent if part.tint == 0 else (theme.accent_2 if self.kind != "stars" else (255, 255, 255))
+        diameter = max(4, int(part.size * scale * (2.8 if self.kind == "incense" and not part.front else (2.4 if not part.front else 1.2))))
+        glow = self._glow(diameter, color, 70 if self.kind != "incense" else 48)
         surf.blit(
             glow,
             (int(part.x * scale) - diameter // 2, int(part.y * scale) - diameter // 2),
@@ -133,6 +140,19 @@ class ParticleField:
             part.vx = rng.uniform(-6, 6)
             part.vy = rng.uniform(-16, -6)
             part.size = rng.uniform(1.6, 3.4)
+        elif self.kind == "incense":
+            part.y = rng.uniform(50, 158) if initial else rng.uniform(148, 166)
+            part.vx = rng.uniform(-4, 4)
+            part.vy = rng.uniform(-10, -3)
+            part.size = rng.uniform(2.4, 4.8) if not part.front else rng.uniform(1.6, 2.6)
+        elif self.kind == "ash":
+            if part.front and initial:
+                part.y = rng.uniform(18, 40) if rng.random() < 0.5 else rng.uniform(118, 152)
+            else:
+                part.y = rng.uniform(16, 160) if initial else rng.uniform(14, 22)
+            part.vx = rng.uniform(-5, 6)
+            part.vy = rng.uniform(6, 14)
+            part.size = rng.uniform(1.05, 1.7)
         else:
             if part.front and initial:
                 part.y = rng.uniform(18, 40) if rng.random() < 0.5 else rng.uniform(118, 152)

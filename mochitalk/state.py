@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from mochitalk.companions import COMPANIONS, DEFAULT_COMPANION, companion_index, normalize_companion
 from mochitalk.languages import LANGUAGES, language_index, normalize_code
 from mochitalk.models import Intent, Turn
-from mochitalk.themes import THEMES, normalize_theme, theme_index
+from mochitalk.themes import DEFAULT_THEME, THEMES, normalize_theme, theme_index
 
 _MODES = ("ptt", "live", "type", "cam")
 _BACKENDS = ("demo", "free", "openai", "groq", "offline")
@@ -17,7 +18,8 @@ class Session:
         mode: str = "ptt",
         source: str = "en",
         target: str = "ja",
-        theme: str = "sakura_night",
+        theme: str = DEFAULT_THEME,
+        companion: str = DEFAULT_COMPANION,
         backend: str = "free",
         hold_ms: int = 280,
         history_limit: int = 30,
@@ -28,6 +30,7 @@ class Session:
         if self.source_lang == self.target_lang:
             self.target_lang = "ja" if self.source_lang != "ja" else "en"
         self.theme = normalize_theme(theme)
+        self.companion = normalize_companion(companion)
         self.backend = backend if backend in _BACKENDS else "free"
         self.hold_ms = hold_ms
         self.history_limit = max(1, history_limit)
@@ -48,11 +51,12 @@ class Session:
         self.lang_side = "source"
         self.lang_index = language_index(self.source_lang)
         self.theme_index = theme_index(self.theme)
+        self.companion_index = companion_index(self.companion)
         self.settings_index = _BACKENDS.index(self.backend)
         self.history_index = 0
         self._ptt_down_at: int | None = None
         self._ptt_latched = False
-        self._snapshot: tuple[str, str, str, str] | None = None
+        self._snapshot: tuple[str, str, str, str, str] | None = None
         self._accepted = -1
         self.flash = 0.0
         self.thumb = b""
@@ -80,7 +84,7 @@ class Session:
         if action == "help":
             self._toggle("help")
             return Intent()
-        if action in ("lang", "theme", "backend", "history"):
+        if action in ("lang", "theme", "companion", "backend", "history"):
             return self._toggle_menu(action)
         if action == "confirm":
             return self._confirm()
@@ -335,7 +339,13 @@ class Session:
         return Intent("replay", generation=gen, history_index=self.history_index)
 
     def _toggle_menu(self, action: str) -> Intent:
-        name = {"lang": "language", "theme": "theme", "backend": "settings", "history": "history"}[action]
+        name = {
+            "lang": "language",
+            "theme": "theme",
+            "companion": "companion",
+            "backend": "settings",
+            "history": "history",
+        }[action]
         if action == "history":
             self.history_index = max(0, len(self.history) - 1)
         if self.overlay == name:
@@ -354,21 +364,24 @@ class Session:
 
     def _open(self, name: str) -> None:
         if self._snapshot is None:
-            self._snapshot = (self.source_lang, self.target_lang, self.theme, self.backend)
+            self._snapshot = (self.source_lang, self.target_lang, self.theme, self.backend, self.companion)
         self.overlay = name
         if name == "language":
             self.lang_side = "source"
             self.lang_index = language_index(self.source_lang)
         elif name == "theme":
             self.theme_index = theme_index(self.theme)
+        elif name == "companion":
+            self.companion_index = companion_index(self.companion)
         elif name == "settings":
             self.settings_index = _BACKENDS.index(self.backend) if self.backend in _BACKENDS else 0
 
     def _restore(self) -> None:
         if not self._snapshot:
             return
-        self.source_lang, self.target_lang, self.theme, self.backend = self._snapshot
+        self.source_lang, self.target_lang, self.theme, self.backend, self.companion = self._snapshot
         self.theme_index = theme_index(self.theme)
+        self.companion_index = companion_index(self.companion)
         self.settings_index = _BACKENDS.index(self.backend) if self.backend in _BACKENDS else 0
         self._snapshot = None
 
@@ -397,6 +410,14 @@ class Session:
             elif action in ("down", "right"):
                 self.theme_index = (self.theme_index + 1) % count
             self.theme = THEMES[self.theme_index].id
+            return
+        if self.overlay == "companion":
+            count = len(COMPANIONS)
+            if action in ("up", "left"):
+                self.companion_index = (self.companion_index - 1) % count
+            elif action in ("down", "right"):
+                self.companion_index = (self.companion_index + 1) % count
+            self.companion = COMPANIONS[self.companion_index].id
             return
         if self.overlay == "settings":
             count = len(_BACKENDS)

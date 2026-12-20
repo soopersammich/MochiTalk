@@ -115,21 +115,21 @@ def test_theme_and_backend_menus() -> None:
     session = Session()
     session.on_key_down("theme", 0)
     session.on_key_down("down", 0)
-    assert session.theme == "cyber_neon"
+    assert session.theme == "crimson_nave"
     closed = session.on_key_down("theme", 0)
     assert closed.action == "changed"
-    assert session.theme == "cyber_neon"
+    assert session.theme == "crimson_nave"
 
     session.on_key_down("theme", 0)
     session.on_key_down("down", 0)
     session.on_key_down("back", 0)
-    assert session.theme == "cyber_neon"
+    assert session.theme == "crimson_nave"
 
     fresh = Session()
     fresh.on_key_down("theme", 0)
     fresh.on_key_down("down", 0)
     fresh.on_key_down("back", 0)
-    assert fresh.theme == "sakura_night"
+    assert fresh.theme == "obsidian_vigil"
 
     backend = Session(backend="free")
     backend.on_key_down("backend", 0)

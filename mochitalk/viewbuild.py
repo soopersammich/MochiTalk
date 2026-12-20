@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from mochitalk.companions import companion
 from mochitalk.models import View
 from mochitalk.state import Session
 
@@ -33,7 +34,7 @@ def hint_for(session: Session) -> str:
         return "ENTER send   TAB talk   CTRL+S swap"
     if session.mode == "live":
         return "Live   S swap   M mode   L lang"
-    return "TAB talk   S swap   L lang   H help"
+    return "TAB talk   S swap   P ally   H help"
 
 
 def build_view(session: Session, settings_rows: list[tuple[str, str, str]], font_name: str, now: float) -> View:
@@ -43,6 +44,7 @@ def build_view(session: Session, settings_rows: list[tuple[str, str, str]], font
     ]
     return View(
         theme_id=session.theme,
+        companion_id=session.companion,
         phase=session.phase,
         mode=session.mode,
         backend_short=_short(session.backend),
@@ -62,6 +64,7 @@ def build_view(session: Session, settings_rows: list[tuple[str, str, str]], font
         lang_side=session.lang_side,
         lang_index=session.lang_index,
         theme_index=session.theme_index,
+        companion_index=session.companion_index,
         settings_index=session.settings_index,
         settings_rows=settings_rows,
         history_rows=history_rows,
@@ -74,6 +77,10 @@ def build_view(session: Session, settings_rows: list[tuple[str, str, str]], font
         thumb=session.thumb,
         photo_lang=session.photo_lang,
     )
+
+
+def companion_short(session: Session) -> str:
+    return companion(session.companion).short
 
 
 def _short(backend: str) -> str:

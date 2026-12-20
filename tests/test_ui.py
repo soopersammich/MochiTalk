@@ -1,4 +1,4 @@
-"""Headless 320x170 renders of the anime HUD."""
+"""Headless 320x170 renders of the grimdark HUD."""
 
 from __future__ import annotations
 
@@ -33,33 +33,53 @@ def _named(name: str):
 
 def test_native_and_scaled_sizes() -> None:
     fonts = FontBook()
-    idle = _named("mochitalk-sakura-idle-en-ja.png")
+    idle = _named("mochitalk-obsidian-idle-en-ja.png")
     native = render_view(idle, scale=1, fonts=fonts)
     preview = render_view(idle, scale=3, fonts=fonts)
     assert native.get_size() == (SCREEN_W, SCREEN_H)
     assert preview.get_size() == (SCREEN_W * 3, SCREEN_H * 3)
-    assert native.get_at((4, 4))[:3] == theme("sakura_night").bar
+    assert native.get_at((4, 4))[:3] == theme("obsidian_vigil").bar
     colors = {native.get_at((x, y))[:3] for y in range(0, SCREEN_H, 4) for x in range(0, SCREEN_W, 4)}
     assert len(colors) > 30
 
 
 def test_themes_listening_and_overlays_change_pixels() -> None:
     fonts = FontBook()
-    idle = render_view(_named("mochitalk-sakura-idle-en-ja.png"), fonts=fonts)
-    cyber = render_view(_named("mochitalk-cyber-neon.png"), fonts=fonts)
-    sunset = render_view(_named("mochitalk-shrine-speaking.png"), fonts=fonts)
-    listening = render_view(_named("mochitalk-sakura-listening.png"), fonts=fonts)
+    idle = render_view(_named("mochitalk-obsidian-idle-en-ja.png"), fonts=fonts)
+    crimson = render_view(_named("mochitalk-crimson-nave.png"), fonts=fonts)
+    incense = render_view(_named("mochitalk-incense-speaking.png"), fonts=fonts)
+    listening = render_view(_named("mochitalk-obsidian-listening.png"), fonts=fonts)
     languages = render_view(_named("mochitalk-language-picker.png"), fonts=fonts)
     themes = render_view(_named("mochitalk-theme-picker.png"), fonts=fonts)
-    assert idle.get_at((4, 4))[:3] != cyber.get_at((4, 4))[:3]
-    assert cyber.get_at((4, 4))[:3] == theme("cyber_neon").bar
-    assert sunset.get_at((4, 4))[:3] == theme("shrine_sunset").bar
+    companions = render_view(_named("mochitalk-companion-picker.png"), fonts=fonts)
+    assert idle.get_at((4, 4))[:3] != crimson.get_at((4, 4))[:3]
+    assert crimson.get_at((4, 4))[:3] == theme("crimson_nave").bar
+    assert incense.get_at((4, 4))[:3] == theme("incense_ash").bar
     assert _diff(idle, listening, WAVE) > 15
     assert _diff(idle, languages, (20, 20, 280, 130)) > 40
     assert _diff(idle, themes, (20, 20, 280, 130)) > 40
-    view = _named("mochitalk-sakura-idle-en-ja.png")
-    other = render_view(replace(view, translated_text="Hello from Mochi"), fonts=fonts)
+    assert _diff(idle, companions, (20, 20, 280, 130)) > 40
+    view = _named("mochitalk-obsidian-idle-en-ja.png")
+    other = render_view(replace(view, translated_text="The vox answers"), fonts=fonts)
     assert _diff(idle, other, PANEL) > 8
+
+
+def test_companion_portraits_change_the_left_stage() -> None:
+    fonts = FontBook()
+    sister = render_view(_named("mochitalk-sister-idle.png"), fonts=fonts)
+    servo = render_view(_named("mochitalk-servo-idle.png"), fonts=fonts)
+    sister_listen = render_view(_named("mochitalk-sister-listening.png"), fonts=fonts)
+    sister_speak = render_view(_named("mochitalk-sister-speaking.png"), fonts=fonts)
+    servo_listen = render_view(_named("mochitalk-servo-listening.png"), fonts=fonts)
+    servo_speak = render_view(_named("mochitalk-servo-speaking.png"), fonts=fonts)
+    stage = (2, 18, 100, 146)
+    assert _diff(sister, servo, stage) > 40
+    assert _diff(sister, sister_listen, stage) > 20
+    assert _diff(sister, sister_speak, stage) > 20
+    assert _diff(sister_listen, sister_speak, stage) > 20
+    assert _diff(servo, servo_listen, stage) > 20
+    assert _diff(servo, servo_speak, stage) > 20
+    assert _diff(servo_listen, servo_speak, stage) > 20
 
 
 def test_wrap_latin_and_cjk() -> None:

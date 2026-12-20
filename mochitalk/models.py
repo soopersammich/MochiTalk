@@ -37,7 +37,8 @@ class BackendStatus:
 class View:
     """Everything the renderer needs for one frame. Logical pixels are 320x170."""
 
-    theme_id: str = "sakura_night"
+    theme_id: str = "obsidian_vigil"
+    companion_id: str = "sister"
     phase: str = "idle"
     mode: str = "ptt"
     backend_short: str = "FREE"
@@ -57,6 +58,7 @@ class View:
     lang_side: str = "source"
     lang_index: int = 0
     theme_index: int = 0
+    companion_index: int = 0
     settings_index: int = 0
     settings_rows: list[tuple[str, str, str]] = field(default_factory=list)
     history_rows: list[tuple[str, str, str]] = field(default_factory=list)

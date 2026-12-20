@@ -20,6 +20,7 @@ def _isolated_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "MOCHITALK_SOURCE",
         "MOCHITALK_TARGET",
         "MOCHITALK_THEME",
+        "MOCHITALK_COMPANION",
         "MOCHITALK_MODE",
         "MOCHITALK_VOSK_MODEL",
         "MOCHITALK_PIPER_MODEL",

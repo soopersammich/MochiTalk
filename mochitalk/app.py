@@ -21,6 +21,7 @@ from mochitalk.models import Turn
 from mochitalk.phrases import welcome
 from mochitalk.pipeline import Job, Pipeline
 from mochitalk.state import Session
+from mochitalk.companions import COMPANION_IDS
 from mochitalk.themes import THEME_IDS
 from mochitalk.ui.layout import SCREEN_H, SCREEN_W
 from mochitalk.viewbuild import build_view
@@ -31,7 +32,7 @@ log = logging.getLogger("mochitalk")
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="mochitalk",
-        description="Anime real-time translator for the M5Stack Cardputer Zero",
+        description="Grimdark real-time translator for the M5Stack Cardputer Zero",
     )
     parser.add_argument("--demo", action="store_true", help="Simulated translations, no mic or network")
     parser.add_argument("--windowed", action="store_true", help="Open a desktop window")
@@ -41,6 +42,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--source", help="Source language code, for example en")
     parser.add_argument("--target", help="Target language code, for example ja")
     parser.add_argument("--theme", choices=list(THEME_IDS))
+    parser.add_argument("--companion", choices=list(COMPANION_IDS))
     parser.add_argument("--mode", choices=["ptt", "live", "type", "cam"])
     parser.add_argument("--image", metavar="PATH", help="Translate this photo instead of opening the camera")
     parser.add_argument("--config", help="Config JSON path")
@@ -75,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
         source=args.source,
         target=args.target,
         theme=args.theme,
+        companion=args.companion,
         mode=args.mode,
         demo=args.demo,
     )
@@ -98,6 +101,7 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
         source=config.source_lang,
         target=config.target_lang,
         theme=config.theme,
+        companion=config.companion,
         backend=config.backend,
         hold_ms=config.ptt_hold_ms,
         history_limit=config.history_limit,
@@ -156,6 +160,7 @@ def run(config, args, path: Path, restore_backend: str | None = None) -> int:
         config.target_lang = session.target_lang
         config.mode = session.mode
         config.theme = session.theme
+        config.companion = session.companion
         try:
             save_config(config, path)
         except OSError as exc:

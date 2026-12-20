@@ -308,7 +308,7 @@ def test_pipeline_speaks_a_demo_sign() -> None:
 def test_camera_hud_for_each_theme() -> None:
     fonts = FontBook()
     named = {name: view for name, view in scenes()}
-    idle = render_view(named["mochitalk-sakura-idle-en-ja.png"], fonts=fonts)
+    idle = render_view(named["mochitalk-obsidian-idle-en-ja.png"], fonts=fonts)
     finder = render_view(named["mochitalk-cam-viewfinder.png"], fonts=fonts)
     ramen = render_view(named["mochitalk-cam-ramen.png"], fonts=fonts)
     station = render_view(named["mochitalk-cam-station.png"], fonts=fonts)
@@ -325,9 +325,9 @@ def test_camera_hud_for_each_theme() -> None:
     cyber = render_view(named["mochitalk-cam-ramen.png"], fonts=fonts)
     shrine = render_view(named["mochitalk-cam-station.png"], fonts=fonts)
     sakura = render_view(named["mochitalk-cam-viewfinder.png"], fonts=fonts)
-    assert sakura.get_at((4, 4))[:3] == theme("sakura_night").bar
-    assert cyber.get_at((4, 4))[:3] == theme("cyber_neon").bar
-    assert shrine.get_at((4, 4))[:3] == theme("shrine_sunset").bar
+    assert sakura.get_at((4, 4))[:3] == theme("obsidian_vigil").bar
+    assert cyber.get_at((4, 4))[:3] == theme("crimson_nave").bar
+    assert shrine.get_at((4, 4))[:3] == theme("incense_ash").bar
 
 
 def test_docs_mention_camera_install() -> None:

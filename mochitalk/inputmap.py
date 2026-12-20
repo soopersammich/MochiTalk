@@ -9,11 +9,12 @@ from __future__ import annotations
 
 # Actions the session understands.
 # ptt, back, confirm, backspace, up, down, left, right,
-# swap, lang, theme, backend, history, mode, camera, replay, help, quit, char
+# swap, lang, theme, companion, backend, history, mode, camera, replay, help, quit, char
 
 _CTRL = {
     "l": "lang",
     "t": "theme",
+    "p": "companion",
     "b": "backend",
     "h": "history",
     "m": "mode",
@@ -26,6 +27,7 @@ _CTRL = {
 _MAIN = {
     "l": "lang",
     "t": "theme",
+    "p": "companion",
     "b": "backend",
     "h": "history",
     "m": "mode",
